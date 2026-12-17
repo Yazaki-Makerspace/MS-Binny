@@ -45,6 +45,29 @@
     vertical-align:-2px; margin-left:1px; animation:caret 1s steps(1) infinite}
   @keyframes caret{50%{opacity:0}}
 
+
+  /* ---- Question mode: the bubble opens and Binny answers in it ---- */
+  .qa{display:none}
+  .asking body{grid-template-rows:minmax(0,1fr) 118px auto}
+  .asking .bubble{width:min(340px,100%);min-height:0;height:100%;display:flex;flex-direction:column;padding:10px 10px 8px}
+  .asking #talk{display:none}
+  .asking .qa{display:flex;flex-direction:column;min-height:0;flex:1;gap:7px}
+  .qa input{font:700 15px var(--text);color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:7px 10px;width:100%;box-sizing:border-box}
+  .qa input::placeholder{color:#55666b;opacity:1}
+  .qa input:focus-visible,.qa button:focus-visible,.qa a:focus-visible{outline:3px solid #1f6f96;outline-offset:1px}
+  .scroll{overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;padding:2px;scrollbar-width:thin}
+  .q{font:700 14.5px/1.25 var(--text);text-align:left;color:var(--ink);background:#dfeff8;border:0;border-radius:9px;padding:9px 11px;cursor:pointer;flex:none}
+  .q:hover{background:var(--binny)}
+  .ai{font:600 13px/1.3 var(--text);color:#1b5878;padding:6px 11px 4px;flex:none}
+  .ans h2{font:800 17px/1.2 var(--display);margin:2px 2px 4px}
+  .ans p{margin:0 2px 5px;font-size:15px;line-height:1.35;font-weight:600}
+  .go{align-self:flex-start;flex:none;font:800 14px var(--display);letter-spacing:.03em;color:#fff;background:#1b5878;border-radius:999px;padding:9px 16px 8px;text-decoration:none;margin:3px 2px 2px}
+  .go:hover{background:var(--ink)}
+  .ask{cursor:pointer}
+  .asking .bubble{padding-bottom:15px}
+  .answering body{grid-template-rows:minmax(0,1fr) 92px auto}
+  .answering .qa input{display:none}
+
   .stage{min-height:0; height:100%; width:100%; display:flex; justify-content:center; align-items:flex-end}
   #binny{height:100%; max-width:100%; width:auto; display:block; cursor:pointer; overflow:visible;
     -webkit-tap-highlight-color:transparent}
@@ -67,11 +90,17 @@
 </style>
 </head>
 <body>
-  <div class="bubble" id="bubble" aria-hidden="true"><span class="name">Binny</span><span id="say"></span><span class="caret"></span></div>
-  <p class="sr">Binny, the Makerspace mascot, answers questions about classes, machines, work instructions and safety from the Makerspace SharePoint.</p>
+  <div class="bubble" id="bubble">
+    <div id="talk" aria-hidden="true"><span class="name">Binny</span><span id="say"></span><span class="caret"></span></div>
+    <div class="qa" id="qa" role="region" aria-label="Binny's answers">
+      <input id="find" type="search" placeholder="Type a word, such as laser" aria-label="Search Binny's answers" autocomplete="off">
+      <div class="scroll" id="list" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="sr">Binny, the Makerspace mascot, answers common questions about classes, machines, materials and safety.</p>
 
   <div class="stage">
-  <svg id="binny" viewBox="460 330 1940 2330" role="link" tabindex="0" aria-label="Ask Binny a question about the Makerspace (opens in a new tab)">
+  <svg id="binny" viewBox="460 330 1940 2330" role="button" tabindex="-1" aria-label="Ask Binny a question">
     <defs>
       <!-- die-cut sticker edge, so the black outline reads on the dark site theme -->
       <filter id="sticker" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
@@ -117,10 +146,9 @@
   </svg>
   </div>
 
-  <a class="ask" id="ask" href="#" target="_blank" rel="noopener">
+  <button class="ask" id="ask" type="button" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>
-    Ask Binny
-  </a>
+    <span id="askText">Ask Binny</span></button>
 
 <script>
 (() => {
@@ -131,12 +159,13 @@
   // What Binny says while waiting. Keep each line short: it has to fit a narrow column.
   const LINES = [
     "Hi, I'm Binny! I know where everything in the Makerspace is kept.",
-    "Ask me which class you need before you use the laser.",
-    "Lost a work instruction? I can dig it up.",
-    "Machine acting weird? Ask me how to report it.",
-    "Ask me what PPE to wear before you start.",
-    "Not sure who teaches a class? Ask me.",
+    "Are you new here? Ask me which class to take first.",
+    "Ask me where the first aid kit is.",
+    "Is a machine broken? Ask me how to report it.",
+    "Ask me which materials you can use.",
   ];
+  const ANSWERS = [{"q": "Which class do I take first?", "k": "start new begin beginner orientation first class training join", "a": ["Take Makerspace Orientation first.", "Then take the Fundamentals class for the machine that you want to use."], "l": "Orientation", "u": "/sites/ynamakerspace9/SitePages/About-the-Makerspace.aspx", "s": ""}, {"q": "How do I book a class?", "k": "sign up signup register schedule book booking classes teach calendar", "a": ["Open the Classes page. Select a class, then select a date."], "l": "See the classes", "u": "/sites/ynamakerspace9/SitePages/Classes.aspx", "s": "book sign signup register"}, {"q": "How do I learn 3D printing?", "k": "3d print printer printing bambu a1 mini p1s h2c filament cad level path fundamentals", "a": ["Take these classes in this order:", "1. 3D Printing Fundamentals", "2. 3D Printing Intermediate", "3. 3D Printing Advanced"], "l": "See the classes", "u": "/sites/ynamakerspace9/SitePages/Classes.aspx", "s": ""}, {"q": "How do I learn the laser?", "k": "laser engrave engraving cut cutter falcon creality 40w 1.6w lightburn path", "a": ["Take Makerspace Orientation. Then take these classes in this order:", "1. Laser 1.6W Diode", "2. Laser 40W Diode"], "l": "See the classes", "u": "/sites/ynamakerspace9/SitePages/Classes.aspx", "s": ""}, {"q": "What safety gear do I need?", "k": "ppe glasses gloves shoes goggles protect wear safety gear equipment hair clothes", "a": ["Use safety glasses when you cut or sand.", "Use cut-resistant gloves when you cut. Use heat gloves with the heat gun.", "Use closed-toe shoes. Tie back long hair."], "l": "Full list for each machine", "u": "/sites/ynamakerspace9/Instructions/Forms/All%20Work%20Instructions.aspx", "s": "ppe glasses gloves shoes goggles"}, {"q": "A machine is broken. What do I do?", "k": "broken break repair fix error maintenance problem jam stuck fault down not working report machine", "a": ["1. Stop the machine. Do not repair it yourself.", "2. Write the problem on the whiteboard.", "3. Send a report."], "l": "Report a problem", "u": "/:l:/s/ynamakerspace9/JAAotK81bbHxSq4jGul_ntdAAUGZbp4xVE0mtcrZUpRBvDE?nav=MjFhZWQ5OTEtNzI0OS00ZDViLTkwZGQtZDEzNzEwMDEzYTQ3", "s": "broken broke jam jammed stuck fault error repair fix leaking clogged"}, {"q": "A person is hurt. What do I do?", "k": "hurt injury injured emergency fire smoke burn burned cut bleeding blood accident incident near miss 911 help unsafe", "a": ["In an emergency, call 911 first. Then tell the staff.", "After that, report the incident. Also report a near miss."], "l": "Report an incident", "u": "/:l:/s/ynamakerspace9/JADRyun_RuOnRrv4IDRv6B3kAZmhVTHtwKuLRpYlbE0tPcU?nav=MDVhN2IwNTItZTVmMi00M2E5LTljYWMtZjFlNGIxNjVlMjI4", "s": "hurt injury injured emergency fire smoke burn burned burnt bleeding blood accident incident 911 unsafe"}, {"q": "Where is the first aid kit?", "k": "first aid kit bandage eyewash eye wash extinguisher fire where location", "a": ["The first aid kit is near the men's restroom.", "The eyewash is in the kitchenette.", "The fire extinguisher is in the workshop."], "s": "bandage eyewash extinguisher aid"}, {"q": "Which materials can I use?", "k": "material materials pvc vinyl acrylic wood approved abs filament own bring plastic resin allowed leather metal", "a": ["Use only materials from the Approved Materials list.", "Do not cut or engrave PVC with the laser. The laser makes chlorine gas from PVC."], "l": "Approved Materials", "u": "/sites/ynamakerspace9/Lists/ApprovedMaterials/Materials.aspx", "s": "pvc vinyl acrylic material materials abs leather"}, {"q": "Can I start a long 3D print?", "k": "overnight long hours 4 hour time leave print 3d night weekend unattended", "a": ["On weekdays from 8 AM to 4 PM, start only prints that are less than 4 hours.", "Start a longer print after 4 PM. It can operate overnight.", "This rule does not apply to the Advanced printers."], "s": "overnight weekend unattended long"}, {"q": "Where are the work instructions?", "k": "instructions wi manual how to guide steps document deck tutorial use machine", "a": ["Open Instructions. Find your skill area, then select your machine."], "l": "Work instructions", "u": "/sites/ynamakerspace9/Instructions/Forms/All%20Work%20Instructions.aspx", "s": "instructions manual"}];
+  const SITE = 'https://yazaki.sharepoint.com';
   const HOVER_LINE = "Click me and ask away!";
   // -------------------------------------------------------------------------
 
@@ -144,7 +173,6 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = id => document.getElementById(id);
   const svg = $('binny'), ask = $('ask'), say = $('say');
-  ask.href = AGENT_URL;
 
   const el = {
     all: $('all'), body: $('body'), shadow: $('shadow'), bootR: $('bootR'),
@@ -240,21 +268,67 @@
   addEventListener('pointermove', e => { S.mouse = toSvg(e); });
   document.addEventListener('pointerleave', () => { S.mouse = null; });
   svg.addEventListener('pointerenter', () => {
+    if (asking) return;
     S.hovering = true; S.browT = 1;
     clearTimeout(rotateTimer); speak(HOVER_LINE);
   });
   svg.addEventListener('pointerleave', () => {
+    if (asking) { S.hovering = false; return; }
     S.hovering = false; S.browT = 0;
     rotateTimer = setTimeout(nextLine, 2500);
   });
 
-  function openAgent() {
-    hop(); play('brow', [[0, 1], [150, 1.7], [700, 1.7], [900, S.hovering ? 1 : 0]]);
-    window.open(AGENT_URL, '_blank', 'noopener');
+  // ---- Questions and answers (no AI, no license) ---------------------------
+  const root = document.documentElement, find = $('find'), list = $('list'), askText = $('askText');
+  const IDLE_MS = 120000;      // shared consoles: go back to the start after 2 minutes
+  let asking = false, view = 'list', idle = 0, hush = 0;
+  const words = t => t.toLowerCase().replace(/[^a-z0-9. ]+/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w));
+  const STOP = new Set('a an the i is it do does to for of in on at my me can how what which where when and or with you need use are be was this that there have get'.split(' '));
+  const INDEX = ANSWERS.map(a => ({a, q: words(a.q), k: words(a.k), s: words(a.s || '')}));
+  function score(item, ws) {
+    let n = 0;
+    for (const w of ws) {
+      const hit = list => list.some(x => x === w) ? 2 : w.length > 2 && list.some(x => x.startsWith(w) || (x.length > 3 && w.startsWith(x))) ? 1 : 0;
+      n += Math.max(hit(item.q) * 1.5, hit(item.k), item.s.includes(w) ? 6 : 0);
+    }
+    return n;
   }
-  svg.addEventListener('click', openAgent);
-  svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAgent(); } });
-  ask.addEventListener('click', () => hop());
+  function matches(text) {
+    const ws = words(text); if (!ws.length) return ANSWERS;
+    return INDEX.map(x => [score(x, ws), x.a]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]).map(x => x[1]);
+  }
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  function talkFor(ms) { if (reduce) return; S.talking = true; clearTimeout(hush); hush = setTimeout(() => { S.talking = false; }, ms); }
+  function showList() {
+    view = 'list'; root.classList.remove('answering'); askText.textContent = 'Close'; list.className = 'scroll'; list.replaceChildren(); list.scrollTop = 0;
+    const m = matches(find.value);
+    if (!m.length) list.append(make('p', 'ai', 'I do not have that answer. Ask a staff member, or try a different word.'));
+    for (const a of m) { const b = make('button', 'q', a.q); b.type = 'button'; b.onclick = () => showAnswer(a); list.append(b); }
+    if (AGENT_URL) { const l = make('a', 'ai', 'Chat with the AI version (you need a Copilot license)'); l.href = AGENT_URL; l.target = '_blank'; l.rel = 'noopener'; list.append(l); }
+  }
+  function showAnswer(a) {
+    view = 'answer'; root.classList.add('answering'); askText.textContent = 'More questions'; list.className = 'scroll ans'; list.replaceChildren(); list.scrollTop = 0;
+    list.append(make('h2', '', a.q)); a.a.forEach(t => list.append(make('p', '', t)));
+    if (a.u) { const l = make('a', 'go', a.l + ' \u2197'); l.href = SITE + a.u; l.target = '_blank'; l.rel = 'noopener'; list.append(l); }
+    talkFor(1600); S.browT = 1; setTimeout(() => { S.browT = 0; }, 900);
+  }
+  function wake() { clearTimeout(idle); if (asking) idle = setTimeout(close, IDLE_MS); }
+  function open() {
+    if (asking) return;
+    asking = true; clearTimeout(typeTimer); clearTimeout(rotateTimer); S.talking = false;
+    root.classList.add('asking'); ask.setAttribute('aria-expanded', 'true'); find.value = ''; showList(); hop(); wake();
+    if (matchMedia('(hover: hover)').matches) find.focus({preventScroll: true});
+  }
+  function close() {
+    asking = false; clearTimeout(idle); root.classList.remove('asking', 'answering'); ask.setAttribute('aria-expanded', 'false');
+    askText.textContent = 'Ask Binny'; S.talking = false; nextLine();
+  }
+  find.addEventListener('input', showList);
+  find.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const m = matches(find.value); if (find.value.trim() && m.length) { showAnswer(m[0]); ask.focus({preventScroll: true}); } } });
+  ask.addEventListener('click', () => { if (!asking) open(); else if (view === 'answer') { find.value = ''; showList(); } else close(); });
+  svg.addEventListener('click', open);
+  for (const ev of ['pointerdown', 'keydown', 'input', 'pointermove']) addEventListener(ev, wake, {passive: true});
+  addEventListener('keydown', e => { if (e.key === 'Escape' && asking) { close(); ask.focus({preventScroll: true}); } });
 
   // ---- Frame loop -----------------------------------------------------------
   const r = n => Math.round(n * 10) / 10;
