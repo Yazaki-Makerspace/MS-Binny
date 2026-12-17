@@ -153,8 +153,6 @@
 <script>
 (() => {
   // ---- Settings -----------------------------------------------------------
-  // Where "Ask Binny" goes. ?agent=<url> on the page overrides it (handy for testing).
-  const AGENT_URL = new URLSearchParams(location.search).get('agent') || 'https://yazaki.sharepoint.com/sites/ynamakerspace9/SitePages/Forms/AllPages.aspx?id=%2Fsites%2Fynamakerspace9%2FSitePages%2FBinny%2Eagent&parent=%2Fsites%2Fynamakerspace9%2FSitePages';
 
   // What Binny says while waiting. Keep each line short: it has to fit a narrow column.
   const LINES = [
@@ -304,7 +302,6 @@
     const m = matches(find.value);
     if (!m.length) list.append(make('p', 'ai', 'I do not have that answer. Ask a staff member, or try a different word.'));
     for (const a of m) { const b = make('button', 'q', a.q); b.type = 'button'; b.onclick = () => showAnswer(a); list.append(b); }
-    if (AGENT_URL) { const l = make('a', 'ai', 'Chat with the AI version (you need a Copilot license)'); l.href = AGENT_URL; l.target = '_blank'; l.rel = 'noopener'; list.append(l); }
   }
   function showAnswer(a) {
     view = 'answer'; root.classList.add('answering'); askText.textContent = 'More questions'; list.className = 'scroll ans'; list.replaceChildren(); list.scrollTop = 0;
